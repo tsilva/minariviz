@@ -1,3 +1,5 @@
+import { isAbsolute, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url"
 import { withSentryConfig } from "@sentry/nextjs/config"
 
@@ -26,7 +28,23 @@ export function resolveObservationApiUrl(configuredUrl, isProduction) {
 }
 
 /** @type {import('next').NextConfig} */
+const handoffSourceMaps = process.env.SENTRY_MAP_HANDOFF === "true";
+
+async function injectServerDebugIds({ distDir }) {
+  const cli = process.env.SENTRY_HANDOFF_CLI;
+  if (!cli || !isAbsolute(cli)) {
+    throw new Error("Missing the verified Sentry CLI for the source-map handoff.");
+  }
+  execFileSync(cli, ["sourcemaps", "inject", "."], {
+    cwd: resolve(distDir, "server"),
+    env: { HOME: process.env.RUNNER_TEMP, NODE_ENV: "production" },
+    stdio: "inherit",
+  });
+}
+
 const nextConfig = {
+  productionBrowserSourceMaps: handoffSourceMaps,
+  ...(handoffSourceMaps ? { compiler: { runAfterProductionCompile: injectServerDebugIds } } : {}),
   async rewrites() {
     const apiUrl = resolveObservationApiUrl(
       process.env.NEXT_PUBLIC_API_URL,
@@ -41,6 +59,7 @@ const nextConfig = {
     unoptimized: true,
   },
   turbopack: {
+    ...(handoffSourceMaps ? { debugIds: true } : {}),
     root: projectRoot,
   },
 }
@@ -52,10 +71,10 @@ const sentryWebpackPluginOptions = {
   project: process.env.SENTRY_PROJECT ?? "minariviz",
   silent: !process.env.CI,
   bundleSizeOptimizations: { excludeDebugStatements: true },
-  useRunAfterProductionCompileHook: isHostedBuild ? undefined : false,
+  useRunAfterProductionCompileHook: isHostedBuild && !handoffSourceMaps ? undefined : false,
   webpack: { disableSentryConfig: !isHostedBuild },
-  sourcemaps: { disable: !isHostedBuild || !process.env.SENTRY_AUTH_TOKEN },
-  ...(isHostedBuild && process.env.SENTRY_AUTH_TOKEN
+  sourcemaps: { disable: handoffSourceMaps || !isHostedBuild || !process.env.SENTRY_AUTH_TOKEN },
+  ...(isHostedBuild && !handoffSourceMaps && process.env.SENTRY_AUTH_TOKEN
     ? {
         authToken: process.env.SENTRY_AUTH_TOKEN,
         widenClientFileUpload: true,
