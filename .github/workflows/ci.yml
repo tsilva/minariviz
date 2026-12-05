@@ -32,21 +32,11 @@ jobs:
       - run: pnpm run test:deps
 
   frontend:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: tsilva/.github/.github/actions/setup-node-pnpm@aa93a1f3e7d45cc53bdbe13d0c818c5f379c0306
-        with:
-          node-version: "24"
-          cache-dependency-path: "pnpm-lock.yaml"
-      - run: pnpm audit --audit-level low
-      - run: pnpm run test:deps
-      - run: pnpm run lint
-      - run: pnpm run typecheck
-      - run: pnpm run build
+    uses: tsilva/.github/.github/workflows/node-pnpm-ci.yml@0838d117e99dd59e0b4c6cf1764ddbb949bb0415
+    with:
+      node-version: '24'
+      cache-dependency-path: pnpm-lock.yaml
+      timeout-minutes: 20
 
   api:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@ minimumReleaseAge: 10080
 blockExoticSubdeps: true
 
 overrides:
-  minimatch: 11.0.8
+  minimatch: 11.0.10
   '@isaacs/nonrecursive-glob-match': 1.1.0
   glob: 14.0.6
   path-scurry: 3.0.0
@@ -16,7 +16,7 @@ overrides:
   brace-expansion@>=2.0.0 <2.1.7: 2.1.7
   '@next/eslint-plugin-next>fast-glob': npm:tinyglobby@0.2.15
   source-map-js: 1.2.2
-  cross-spawn@>=7.0.0 <7.1.0: 7.1.0
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   terser@>=5.0.0 <5.51.3: 5.51.3
 
 minimumReleaseAgeExclude:
@@ -44,5 +44,5 @@ minimumReleaseAgeExclude:
 
 # Preserve the existing ESLint APIs while using the fixed matcher.
 patchedDependencies:
-  minimatch@11.0.8: patches/minimatch@11.0.8.patch
+  minimatch@11.0.10: patches/minimatch@11.0.10.patch
   eslint-plugin-import@2.32.0: patches/eslint-plugin-import@2.32.0.patch
