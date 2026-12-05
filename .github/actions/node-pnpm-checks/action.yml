@@ -1,0 +1,20 @@
+name: Run repository checks
+description: Run the repository-specific CI commands.
+runs:
+  using: composite
+  steps:
+  - run: pnpm audit --audit-level low
+    name: pnpm audit --audit-level low
+    shell: bash -e {0}
+  - run: pnpm run test:deps
+    name: pnpm run test:deps
+    shell: bash -e {0}
+  - run: pnpm run lint
+    name: pnpm run lint
+    shell: bash -e {0}
+  - run: pnpm run typecheck
+    name: pnpm run typecheck
+    shell: bash -e {0}
+  - run: pnpm run build
+    name: pnpm run build
+    shell: bash -e {0}
