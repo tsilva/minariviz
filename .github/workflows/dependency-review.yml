@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   review-dependencies:
-    uses: tsilva/.github/.github/workflows/dependency-review.yml@8c22391b424476834cd99a21d783593c3732e017
+    uses: tsilva/.github/.github/workflows/dependency-review.yml@68c58730521d6e816c62926c3c0d77616f60cb70
 
   dependency-review:
     name: Dependency review
