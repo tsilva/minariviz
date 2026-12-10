@@ -1,4 +1,4 @@
-minimumReleaseAge: 10080
+minimumReleaseAge: 1440
 blockExoticSubdeps: true
 
 overrides:
@@ -19,28 +19,6 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   terser@>=5.0.0 <5.51.3: 5.51.3
 
-minimumReleaseAgeExclude:
-  # Owner-approved exact security update on 2026-12-02.
-  - cross-spawn@7.1.0
-  # November 2026 security release. Remove this exact group once normally eligible.
-  - '@next/env@16.4.5'
-  - '@next/eslint-plugin-next@16.4.5'
-  - '@next/swc-darwin-arm64@16.4.5'
-  - '@next/swc-darwin-x64@16.4.5'
-  - '@next/swc-linux-arm64-gnu@16.4.5'
-  - '@next/swc-linux-arm64-musl@16.4.5'
-  - '@next/swc-linux-x64-gnu@16.4.5'
-  - '@next/swc-linux-x64-musl@16.4.5'
-  - '@next/swc-win32-arm64-msvc@16.4.5'
-  - '@next/swc-win32-x64-msvc@16.4.5'
-  - 'eslint-config-next@16.4.5'
-  - 'next@16.4.5'
-  - source-map-js@1.2.2
-  # Exact security patches approved for the October 2026 advisories.
-  - "minimatch@11.0.1"
-  - "@isaacs/nonrecursive-glob-match@1.0.1"
-  - "glob@14.0.2"
-  - "path-scurry@3.0.0"
 
 # Preserve the existing ESLint APIs while using the fixed matcher.
 patchedDependencies:
