@@ -43,6 +43,9 @@ async function injectServerDebugIds({ distDir }) {
 }
 
 const nextConfig = {
+  ...(process.env.NEXT_R2 === "true"
+    ? { assetPrefix: "https://assets-minariviz.tsilva.eu/site-assets/next" }
+    : {}),
   productionBrowserSourceMaps: handoffSourceMaps,
   ...(handoffSourceMaps ? { compiler: { runAfterProductionCompile: injectServerDebugIds } } : {}),
   async rewrites() {
