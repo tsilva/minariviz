@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   review-dependencies:
-    uses: tsilva/.github/.github/workflows/dependency-review.yml@8c22391b424476834cd99a21d783593c3732e017
+    uses: tsilva/.github/.github/workflows/dependency-review.yml@3b2ee9c0021fe0c947d4c78bfaf6ab15bfd7ddaf
 
   dependency-review:
     name: Dependency review
