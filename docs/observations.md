@@ -91,3 +91,12 @@ do not expose filesystem paths or provider messages to visitors.
 See [production delivery](production-delivery.md) for deployment and secret delivery.
 
 Dependency security checks pin the fixed matcher and traversal packages. The 24-hour package hold applies to every package, with no exceptions. The patches in [`patches/`](../patches/) preserve legacy ESLint imports and migrate its internal-module rule to the safe matcher API. The existing test command includes compatibility, adversarial-pattern, cancellation, and Next/Sentry file-selection regressions; these run locally without service credentials or source-map uploads.
+
+### Analytics verification
+
+With `NEXT_PUBLIC_GA_MEASUREMENT_ID` configured, the layout queues one explicit
+GA4 page view on initial render and on each pathname change. Query strings and
+fragments, including diagnostic parameters, stay out of the reported location.
+Keep automatic history-based page views off in the GA4 web stream to avoid
+double counting. Run `node --test scripts/page-views.test.mjs` on Node 24 to
+check delayed loading, repeated effects and navigation without sending events.
