@@ -32,7 +32,7 @@ jobs:
       - run: pnpm run test:deps
 
   frontend:
-    uses: tsilva/.github/.github/workflows/node-pnpm-ci.yml@0838d117e99dd59e0b4c6cf1764ddbb949bb0415
+    uses: tsilva/.github/.github/workflows/node-pnpm-ci.yml@0fe5660cbfb9aa3b9f701ea30fbdc08b6e043416
     with:
       node-version: '24'
       cache-dependency-path: pnpm-lock.yaml
