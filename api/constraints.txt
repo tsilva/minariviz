@@ -4,4 +4,4 @@ guardrails-ai!=0.10.1
 
 # Minimum patched versions required by the production dependency audit.
 certifi>=2026.10.19
-filelock>=4.3.0
+filelock>=4.7.0
