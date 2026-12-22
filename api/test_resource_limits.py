@@ -1,6 +1,6 @@
-import io
 import json
 import re
+import struct
 import subprocess
 import tempfile
 import threading
@@ -14,11 +14,12 @@ import h5py
 import numpy as np
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from PIL import Image
+from simplejpeg import encode_jpeg
 
 from routers.datasets import router
 from services import dataset_cache, hdf5_reader
 from services.resource_limits import ObservationLimits, ResourceLimitError, WindowLimit
+from utils.frame_encoder import encode_frame_batch
 
 DATASET_ID = "D4RL/pointmaze/umaze-v2"
 
@@ -294,15 +295,42 @@ class FrameBudgetTests(unittest.TestCase):
                     hdf5_reader.get_episode_frames(DATASET_ID, 0, 3, 1)
 
     def test_compressed_frames_obey_pixel_and_batch_budgets(self):
-        buffer = io.BytesIO()
-        Image.new("RGB", (10, 10)).save(buffer, format="JPEG")
-        raw = buffer.getvalue()
+        raw = encode_jpeg(np.zeros((10, 10, 3), dtype=np.uint8))
         with patch.object(hdf5_reader, "MAX_FRAME_PIXELS", 99):
             with self.assertRaises(ResourceLimitError):
                 hdf5_reader._decode_vlen_frames([raw])
         with patch.object(hdf5_reader, "MAX_BATCH_BYTES", 500):
             with self.assertRaises(ResourceLimitError):
                 hdf5_reader._decode_vlen_frames([raw, raw])
+
+    def test_jpeg_frame_round_trip(self):
+        for shape in [(2, 5, 6), (2, 5, 6, 1), (2, 5, 6, 3), (2, 5, 6, 4)]:
+            with self.subTest(shape=shape):
+                frames = np.full(shape, 63, dtype=np.uint8)
+                if shape[-1] == 4:
+                    frames[..., 3] = 0
+                packet = encode_frame_batch(frames[:, :, ::-1])
+                entries = []
+                for _ in frames:
+                    size = struct.unpack_from("<I", packet)[0]
+                    entries.append(packet[4:4 + size])
+                    packet = packet[4 + size:]
+                self.assertEqual(packet, b"")
+                decoded = hdf5_reader._decode_vlen_frames(entries)
+                expected = (
+                    shape[:3] if len(shape) == 3 or shape[-1] == 1 else (*shape[:3], 3)
+                )
+                self.assertEqual(decoded.shape, expected)
+                np.testing.assert_allclose(decoded, 63, atol=1)
+
+    def test_over_limit_rejected_before_decode(self):
+        raw = encode_jpeg(np.zeros((10, 10, 3), dtype=np.uint8))
+        with patch.object(hdf5_reader, "MAX_FRAME_PIXELS", 99), patch.object(
+            hdf5_reader, "decode_jpeg"
+        ) as decode:
+            with self.assertRaises(ResourceLimitError):
+                hdf5_reader._decode_vlen_frames([raw])
+            decode.assert_not_called()
 
 
 if __name__ == "__main__":

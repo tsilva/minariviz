@@ -1,8 +1,7 @@
-import io
 import struct
 
 import numpy as np
-from PIL import Image
+from simplejpeg import encode_jpeg
 
 
 class UnsupportedFrameShapeError(ValueError):
@@ -28,22 +27,21 @@ def encode_frame_batch(frames: np.ndarray, quality: int = 75) -> bytes:
         frame = frames[i]
 
         if frame.ndim == 2:
-            img = Image.fromarray(frame, mode="L")
-        elif frame.ndim == 3 and frame.shape[2] == 1:
-            img = Image.fromarray(frame[:, :, 0], mode="L")
-        elif frame.ndim == 3 and frame.shape[2] == 3:
-            img = Image.fromarray(frame, mode="RGB")
-        elif frame.ndim == 3 and frame.shape[2] == 4:
-            img = Image.fromarray(frame, mode="RGBA").convert("RGB")
-        else:
+            frame = frame[:, :, None]
+        if frame.ndim != 3 or frame.shape[2] not in (1, 3, 4):
             raise UnsupportedFrameShapeError(
                 "Observation frames must be 2D grayscale or 3D image arrays; "
                 f"got frame shape {frame.shape}"
             )
 
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=quality)
-        jpeg_bytes = buf.getvalue()
+        # Match the existing JPEG output by dropping alpha without compositing.
+        gray = frame.shape[2] == 1
+        jpeg_bytes = encode_jpeg(
+            np.ascontiguousarray(frame[:, :, :3]),
+            quality=quality,
+            colorspace="GRAY" if gray else "RGB",
+            colorsubsampling="Gray" if gray else "420",
+        )
 
         parts.append(struct.pack("<I", len(jpeg_bytes)))
         parts.append(jpeg_bytes)

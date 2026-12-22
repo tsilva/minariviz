@@ -1,10 +1,9 @@
-import io
 from collections.abc import Iterable
 from contextlib import contextmanager
 
 import h5py
 import numpy as np
-from PIL import Image
+from simplejpeg import decode_jpeg, decode_jpeg_header
 
 from services.dataset_cache import ensure_downloaded as _ensure_downloaded
 from services.resource_limits import (
@@ -46,20 +45,24 @@ def _decode_vlen_frames(raw_entries: Iterable) -> np.ndarray:
     frames = []
     total_bytes = 0
     for entry in raw_entries:
-        with Image.open(io.BytesIO(bytes(entry))) as img:
-            if img.width * img.height > MAX_FRAME_PIXELS:
-                raise ResourceLimitError(
-                    "Observation frame exceeds this server's pixel limit."
-                )
-            # Budget before decoding, including a conservative four bytes per pixel.
-            estimated_bytes = img.width * img.height * max(4, len(img.getbands()))
-            if total_bytes + estimated_bytes > MAX_BATCH_BYTES:
-                raise ResourceLimitError(
-                    "Frame batch is too large; request fewer frames."
-                )
-            frame = np.asarray(img)
-            total_bytes += frame.nbytes
-            frames.append(frame)
+        encoded = bytes(entry)
+        height, width, colorspace, _ = decode_jpeg_header(encoded)
+        pixels = width * height
+        if pixels > MAX_FRAME_PIXELS:
+            raise ResourceLimitError(
+                "Observation frame exceeds this server's pixel limit."
+            )
+        # Budget four bytes per pixel before allocating decoded images.
+        if total_bytes + pixels * 4 > MAX_BATCH_BYTES:
+            raise ResourceLimitError(
+                "Frame batch is too large; request fewer frames."
+            )
+        grayscale = colorspace == "Gray"
+        frame = decode_jpeg(encoded, colorspace="GRAY" if grayscale else "RGB")
+        if grayscale:
+            frame = frame[:, :, 0]
+        total_bytes += frame.nbytes
+        frames.append(frame)
     if not frames:
         raise ValueError("No frames in the requested range.")
     return np.stack(frames)
