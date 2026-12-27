@@ -54,3 +54,9 @@ Keep local and initial builds on the origin. Only the registered publisher sets
 Verify the staged release and every published object before promotion. After
 promotion or rollback, purge only the application hostname and check the new
 release marker, cache hits, asset URLs and private request bypasses.
+
+## Static page packaging
+
+The homepage is a static server entry point for the interactive catalog. Dataset selection, filters and observation requests remain in the client component. The separate observation API must stay outside the HTML cache.
+
+The page entry points reject request-time rendering during the build. Production needs a reviewed shared packaging revision that also converts the Vercel prerenders to static HTML and React navigation files. A successful Next.js build alone does not establish that conversion. Verify the staged file inventory, canonical URLs, client navigation, missing-path behavior and Cloudflare cache bypasses before promotion. Preserve the previous deployment and its immutable assets for rollback.
